@@ -1,0 +1,2 @@
+COVER 3 clock pairs | occupancy 0..16 | blocked pushes 514 | blocked pops 681
+PASS 745 writes | 745 ordered reads | 3 complete drains

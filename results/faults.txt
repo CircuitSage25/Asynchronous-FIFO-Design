@@ -1,0 +1,3 @@
+DETECTED Wrong full mask | FATAL: bench.sv:49: overflow
+DETECTED Break Gray conversion | FATAL: bench.sv:49: overflow
+DETECTED Read following slot | FATAL: bench.sv:65: read=          1 got=90 expected=a9

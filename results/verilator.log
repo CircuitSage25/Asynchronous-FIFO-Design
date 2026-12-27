@@ -1,0 +1,6 @@
+COVER 3 clock pairs | occupancy 0..16 | blocked pushes 514 | blocked pops 681
+PASS 745 writes | 745 ordered reads | 3 complete drains
+- tb/bench.sv:74: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 18us; walltime 0.023 s; speed 994.337 us/s
+- Verilator: cpu 0.018 s on 1 threads; alloced 16 MB
