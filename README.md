@@ -4,7 +4,7 @@
 
 A 16-entry FIFO transfers bytes between independent clocks. Each side uses a synchronized Gray pointer to decide when storage is available. The full and empty flags can lag activity in the other domain.
 
-[**RTL · async_fifo**](rtl/design.v) · [Verilog test](tb/check_v.v) · [SystemVerilog bench](tb/bench.sv) · [Day 2 results](https://github.com/CircuitSage25/ECE-Engineering-Portfolio/blob/main/DAY_2_RESULTS.md#project-9)
+[**RTL · async_fifo**](rtl/design.v) · [Verilog test](tb/check_v.v) · [SystemVerilog bench](tb/bench.sv) · [Verification results](https://github.com/CircuitSage25/ECE-Engineering-Portfolio/blob/main/RTL_PROTOCOL_RESULTS.md#project-9)
 
 ## Run a Verilog-only test
 
@@ -86,7 +86,7 @@ make verify              # both benches, lint, synthesis, replay, faults and lin
 gtkwave build/trace.vcd  # optional waveform viewer
 ```
 
-The [scripts](scripts/) keep generated files in `build/`. Compare `trace.vcd` and `netlist.vcd` using the bench signals. To refresh [results](results/), install Playwright in a virtual environment, run `python -m playwright install chromium` and then `make capture`. GitHub Actions retains logs and VCDs for seven days.
+The [scripts](scripts/) keep generated files in `build/`. Compare `trace.vcd` and `netlist.vcd` using the bench signals. To refresh [results](results/), install Playwright in a virtual environment, run `python -m playwright install chromium` and then `make capture`. GitHub Actions keeps logs and VCDs for one week.
 
 </details>
 
