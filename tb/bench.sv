@@ -14,7 +14,7 @@ module bench;
     reg rise_w,rise_r,accepted;
     reg [16:0] occupancy=0;
     initial begin
-        `ifndef VERILATOR
+`ifndef VERILATOR
         $dumpfile("build/trace.vcd");
         $dumpvars(1,bench);
 `endif

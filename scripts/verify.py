@@ -65,11 +65,13 @@ if passing(second) != expected or coverage(second) != bins:
     sys.exit("Verilator summary differs from Icarus")
 
 # Synthesize the exact default configuration that the bench instantiates.
-run("verilator", "--lint-only", "--top-module", TOP, *sources, log="lint.log")
+run("verilator", "--lint-only", "--language", "1364-2005", "--top-module", TOP, *sources, log="lint.log")
 net = build / "mapped.v"
 report = run("yosys", "-Q", "-T", "-p",
              f"read_verilog {' '.join(map(str, sources))}; synth -flatten -top {TOP}; "
              f"check -assert; stat; write_verilog -noattr {net}", log="synthesis.log")
+# Generic Yosys netlists contain no delays. Match the testbench timescale.
+net.write_text("`timescale 1ns/1ps\n" + net.read_text())
 stats = report.rsplit("=== ", 1)[-1].split("\n\n", 2)
 reports = [f"{TOP} (flattened)\n" + stats[1].strip()]
 netlists = [net]

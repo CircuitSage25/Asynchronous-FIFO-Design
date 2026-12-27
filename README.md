@@ -1,26 +1,42 @@
-# Asynchronous FIFO with Gray pointers
+# Asynchronous FIFO with Gray-code pointers
 
 [![Verilog RTL](assets/verilog.svg)](rtl/design.v) [![RTL and gate-level regression](https://github.com/CircuitSage25/Asynchronous-FIFO-Design/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/CircuitSage25/Asynchronous-FIFO-Design/actions/workflows/verify.yml)
 
-Move bytes between two independent clocks without losing order. Each side decides whether it can accept a request using its local pointer and a delayed copy of the remote pointer.
+A 16-entry FIFO transfers bytes between independent clocks. Each side uses a synchronized Gray pointer to decide when storage is available. The full and empty flags can lag activity in the other domain.
 
-[**Verilog RTL**](rtl/design.v) · [SystemVerilog bench](tb/bench.sv) · [Verification results](results/summary.txt) · [Synthesis report](results/synthesis.txt)
+[**RTL · async_fifo**](rtl/design.v) · [Verilog test](tb/check_v.v) · [SystemVerilog bench](tb/bench.sv) · [Day 2 results](https://github.com/CircuitSage25/ECE-Engineering-Portfolio/blob/main/DAY_2_RESULTS.md#project-9)
 
-## Simulation result
+## Run a Verilog-only test
 
-Reads begin while writes are blocked. The write side observes freed space after the read pointer crosses domains.
+With Icarus Verilog, Python 3 and Make installed, run `make verilog` from the repository root. The [runner](scripts/verilog.py) compiles the design and the standalone bench using `iverilog -g2005`. No SystemVerilog sources are needed.
 
-![Dual-clock FIFO  /  draining a full queue in Icarus Verilog](results/simulation.png)
+The bench fills all 16 slots, asserts reset between edges and releases the write domain while the read clock is stopped. It restarts the reader and drives coincident edges. A new sequence from `00` through `7F` checks that no pre-reset data escapes.
 
-The screenshot shows a window of the RTL trace with hexadecimal buses. The console reports the complete run.
+```text
+PASS reset at full | stopped read clock | 128 ordered bytes | 124 simultaneous transfers
+```
 
-## Architecture
+[View the RTL and synthesized netlist result](results/verilog.txt)
+
+## Simulation trace
+
+The first successful pop returns `A9`. The write side becomes ready a few clocks later, after the read pointer crosses domains.
+
+![Asynchronous FIFO with Gray-code pointers simulated signals](results/simulation.png)
+
+The trace comes from the SystemVerilog bench running in Icarus. Time is in nanoseconds, buses are hexadecimal and X indicates an unknown value.
+
+## Architecture and interface
 
 ```mermaid
 flowchart LR
-W[Push and wdata] --> M[Dual clock storage]
+  W[Push and wdata] --> M[Dual clock storage]
+  W --> WP[Write pointer]
+  R[Pop] --> RP[Read pointer]
+  WP --> M
+  RP --> M
   M --> D[Registered read data]
-  WP[Write pointer] -->|Gray| WS[Two stages in read domain]
+  WP -->|Gray| WS[Two stages in read domain]
   WS --> E[Empty check]
   RP[Read pointer] --> E
   RP -->|Gray| RS[Two stages in write domain]
@@ -34,11 +50,11 @@ W[Push and wdata] --> M[Dual clock storage]
 |---|---|
 | Write | On a rising `wclk` with `push && wready`, store `wdata` and advance. Full blocks further writes. |
 | Read | On a rising `rclk` with `pop && rvalid`, advance and register the old head in `rdata`. Read data becomes usable **after** this edge. |
-| Reset | Assert `arst_n` low for both domains. Keep both clocks running. Local enables wait for two release stages. Discard old storage contents. |
+| Reset | Assert `arst_n` low for both domains. Reset asserts asynchronously. Each local reset releases through two stages on its own clock. The pointers invalidate prior data without clearing RAM. |
 
 For a binary pointer `p`, Gray encoding is `p ^ (p >> 1)`. Equality of the next read pointer and synchronized write pointer means empty. Full corresponds to one complete lap, which inverts the top two Gray bits. At depth 16 the five-bit XOR mask is `11000`. A stale pointer can keep a flag asserted after space or data becomes available.
 
-## Verification
+## Full regression
 
 An independent ring buffer records accepted writes and compares each accepted read after the edge. Clock periods in nanoseconds are (4, 12), (12, 4) and (8, 10), with a one-nanosecond offset. Each case forces a fill, blocked writes, a drain, blocked reads, seeded concurrent traffic and a final drain. The bench checks overflow, underflow, data order and all 17 occupancy values. A read before the first accepted pop may show X.
 
@@ -47,31 +63,42 @@ COVER 3 clock pairs | occupancy 0..16 | blocked pushes 514 | blocked pops 681
 PASS 745 writes | 745 ordered reads | 3 complete drains
 ```
 
-The same assertions passed in [Icarus RTL](results/rtl.log), [Verilator RTL](results/verilator.log) and [Icarus after Yosys synthesis](results/netlist.log). The regression compares the coverage and pass lines across runs. The [fault log](results/faults.txt) records three intentionally broken copies that compiled and then failed assertions. These checks measure specific scenarios and faults.
+| Check | Recorded evidence |
+|---|---|
+| Verilog-2005 bench | [Icarus RTL and netlist](results/verilog.txt) |
+| SystemVerilog bench | [Icarus RTL](results/rtl.log) · [Verilator RTL](results/verilator.log) · [Icarus netlist](results/netlist.log) |
+| Synthesis | [Yosys cell breakdown](results/synthesis.txt) · [Tool versions](results/summary.txt) |
+| Fault injection | [Three detected faults](results/faults.txt) · [Mutation script](scripts/faults.py) |
 
-## Reproduce the tests
+Each faulty copy must compile and trigger a testbench failure. The [CI workflow](.github/workflows/verify.yml) also compares fresh results with the committed Verilog and coverage reports.
 
-From a clean checkout on Ubuntu 24.04 or Debian 13, run
+<details>
+<summary><strong>Install the tools and reproduce the evidence</strong></summary>
+
+On Ubuntu 24.04 or Debian 13, run the following from the repository root.
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y python3 make iverilog verilator g++ yosys gtkwave
-make sim                 # Icarus only
-make verify              # two simulators, synthesis, netlist replay, faults and links
-gtkwave build/trace.vcd  # optional interactive inspection
+make verilog             # standalone Verilog-2005 test
+make sim                 # SystemVerilog bench and RTL trace
+make verify              # both benches, lint, synthesis, replay, faults and links
+gtkwave build/trace.vcd  # optional waveform viewer
 ```
 
-The [build scripts](scripts/) keep temporary files in `build/`. Compare `trace.vcd` with `netlist.vcd` using the bench signals. To refresh [results](results/), install Playwright in a Python virtual environment, run `python -m playwright install chromium` and then `make capture`. The [CI workflow](.github/workflows/verify.yml) checks the recorded coverage and retains logs and VCD files for seven days.
+The [scripts](scripts/) keep generated files in `build/`. Compare `trace.vcd` and `netlist.vcd` using the bench signals. To refresh [results](results/), install Playwright in a virtual environment, run `python -m playwright install chromium` and then `make capture`. GitHub Actions retains logs and VCDs for seven days.
 
-GitHub language statistics count the Verilog implementation. SystemVerilog tests and Python automation are tracked separately.
+</details>
+
+## Design review
+
+**Why invert two Gray bits to detect full?**
+
+One lap changes only the top binary pointer bit. In reflected Gray code, that bit affects both the highest bit and the XOR immediately below it. This gives the five-bit mask `11000` at depth 16.
 
 ## Limits and next experiment
 
-Simulation covers offset clock edges and logical ordering. It cannot model analog metastability or establish CDC signoff. A hardware flow must check reset recovery and removal, constrain Gray-bus delay and skew, and verify RAM inference. Next, prove no overflow and underflow under arbitrary clock interleavings. Yosys reports generic cells. The tests establish no board measurements, timing closure or physical area.
-
-## Interview questions
-
-Why does a one-lap offset invert two Gray bits? Can a slower receiver skip multiple valid pointer values?
+The tests cover both offset and coincident edges. It cannot model analog metastability or establish CDC signoff. A hardware flow must check reset recovery and removal, constrain Gray-bus delay and skew, and verify RAM inference. Next, prove no overflow and underflow under arbitrary clock interleavings. Generic synthesis does not measure timing, physical area or board behavior.
 
 ## References and license
 

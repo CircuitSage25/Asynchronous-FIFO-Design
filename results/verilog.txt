@@ -1,0 +1,2 @@
+IEEE 1364-2005 | Icarus RTL and Yosys netlist
+PASS reset at full | stopped read clock | 128 ordered bytes | 124 simultaneous transfers

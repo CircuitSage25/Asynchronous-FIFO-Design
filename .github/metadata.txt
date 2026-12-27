@@ -1,2 +1,2 @@
-Dual-clock Verilog FIFO with Gray pointers, two-stage synchronizers and an independent ordering scoreboard across multiple clock ratios.
+Dual-clock Verilog FIFO with Gray pointers, two-stage synchronizers, and an independent ordering scoreboard across multiple clock ratios.
 verilog rtl-design systemverilog design-verification iverilog verilator yosys asynchronous-fifo clock-domain-crossing gray-code
