@@ -100,6 +100,10 @@ One lap changes only the top binary pointer bit. In reflected Gray code, that bi
 
 The tests cover both offset and coincident edges. It cannot model analog metastability or establish CDC signoff. A hardware flow must check reset recovery and removal, constrain Gray-bus delay and skew, and verify RAM inference. Next, prove no overflow and underflow under arbitrary clock interleavings. Generic synthesis does not measure timing, physical area or board behavior.
 
+## RTL and netlist comparison
+
+`make verify` [compares the traces](scripts/compare.py) of all 5 monitored outputs from the first reset edge at 1 ns. It checks settled values and transition times, including X and Z bits, and reports the first difference. See `build/comparison.txt` for the interval checked. This covers the simulated inputs with zero gate delays.
+
 ## References and license
 
 Clifford E. Cummings, *Simulation and Synthesis Techniques for Asynchronous FIFO Design*, SNUG 2002 · [Yosys](https://yosyshq.readthedocs.io/projects/yosys/en/latest/) · [MIT](LICENSE) · [Engineering portfolio](https://github.com/CircuitSage25/ECE-Engineering-Portfolio)
