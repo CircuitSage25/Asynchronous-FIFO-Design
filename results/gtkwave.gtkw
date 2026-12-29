@@ -1,0 +1,29 @@
+[size] 1490 431
+[pos] 20 20
+*-14.13338423 320000 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1
+[timestart] 276000
+[sst_width] 1
+[signals_width] 316
+[sst_expanded] 0
+@200
+-Stimulus
+@28
+bench.wclk
+@28
+bench.rclk
+@28
+bench.push
+@28
+bench.pop
+@200
+-FIFO status and data
+@28
+bench.full
+@28
+bench.wready
+@28
+bench.empty
+@28
+bench.rvalid
+@22
+bench.rdata[7:0]
